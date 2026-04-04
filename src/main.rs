@@ -1,6 +1,9 @@
-use actix_web::{App, HttpRequest, HttpServer, Responder, web, HttpResponse};
+use actix_web::{App, HttpServer, web};
 use std::io::Result;
+use routes::health_check::{health_check, greet};
+use routes::subscriptions::subscribe;
 
+mod routes;
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -16,25 +19,4 @@ async fn main() -> Result<()> {
     .run()
     .await
 }
-
-async fn subscribe(_form: web::Form<FormData>) -> HttpResponse {
-    println!("subscribe called, {}, {}", _form.email, _form.name);
-    HttpResponse::Ok().finish()
-}
-
-#[derive(serde::Deserialize)]
-struct FormData {
-    email: String,
-    name: String,
-}
-
-async fn greet(req: HttpRequest) -> impl Responder {
-    let name = req.match_info().get("name").unwrap_or("World");
-    format!("Hello {}", &name)
-}
-
-async fn health_check(_req: HttpRequest) -> impl Responder {
-    HttpResponse::Ok()
-}
-
 // HttpServer handles all transport level concerns. App is where all your application logic lives.
