@@ -1,11 +1,11 @@
 use crate::routes::health_check::{greet, health_check};
 use crate::routes::subscriptions::subscribe;
-use actix_web::{App, HttpServer, web};
-use sqlx::PgConnection;
+use actix_web::{web, App, HttpServer};
+use sqlx::PgPool;
 use std::io::Error;
 
-pub async fn run(bind_addr: String, connection: PgConnection) -> Result<(), Error> {
-    let connection = web::Data::new(connection);
+pub async fn run(bind_addr: String, pool: PgPool) -> Result<(), Error> {
+    let pool = web::Data::new(pool);
 
     HttpServer::new(move || {
         App::new()
@@ -13,7 +13,7 @@ pub async fn run(bind_addr: String, connection: PgConnection) -> Result<(), Erro
             .route("/{name}", web::get().to(greet))
             .route("/health_check", web::post().to(health_check))
             .route("/subscriptions", web::post().to(subscribe))
-            .app_data(connection.clone())
+            .app_data(pool.clone())
     })
     .bind(bind_addr)?
     .run()
