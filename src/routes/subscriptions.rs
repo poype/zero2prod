@@ -1,9 +1,10 @@
-use actix_web::{web, HttpResponse};
-use sqlx::types::chrono::Utc;
+use actix_web::{web, HttpRequest, HttpResponse};
+use serde::{Deserialize, Serialize};
+use sqlx::types::chrono::{Utc};
 use sqlx::PgPool;
 use uuid::Uuid;
 
-#[derive(serde::Deserialize)]
+#[derive(Deserialize)]
 pub struct FormData {
     email: String,
     name: String,
@@ -40,4 +41,32 @@ pub async fn subscribe(form: web::Form<FormData>, pool: web::Data<PgPool>) -> Ht
             HttpResponse::InternalServerError().finish()
         }
     }
+}
+
+pub async fn get_subscriptions(req: HttpRequest, pool: web::Data<PgPool>) -> HttpResponse {
+    let email = req.match_info().get("email").expect("email can not be None");
+    println!("email: {}", email);
+
+    // 2. 查询并映射为结构体
+    let record = match sqlx::query_as!(
+        Subscription,
+        "SELECT email, name FROM subscriptions WHERE email = $1",
+        email
+    )
+    .fetch_one(pool.as_ref())
+    .await
+    {
+        Ok(r) => r,
+        Err(sqlx::Error::RowNotFound) => return HttpResponse::NotFound().body("not found"),
+        Err(_) => return HttpResponse::InternalServerError().finish(),
+    };
+
+    // 3. 返回 JSON
+    HttpResponse::Ok().json(record)
+}
+
+#[derive(Serialize, Debug)]
+struct Subscription {
+    email: String,
+    name: String,
 }
