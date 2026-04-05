@@ -18,6 +18,12 @@ use actix_web::{App, HttpResponse, HttpServer, Responder, web, guard};
 // guard is a simple function that accepts a request object reference and returns true or false.
 // guard用于条件匹配路由，满足规则才会进入对应路由
 // Host实现了Guard trait，下面加了Host guard限制，只有通过localhost才能请求资源，如果换成127.0.0.1会返回404
+
+// HttpServer 会自动启动若干个 HTTP 工作线程，默认情况下，工作线程的数量与系统的物理 CPU 核心数一致。
+// 可通过 HttpServer::workers() 方法手动覆盖该默认值。
+// each thread receive a separate application instance to handle requests.
+// Application state is not shared between the threads, and handlers are free to manipulate their
+// copy of the state with no concurrency concerns.
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
     let app_state_1 = web::Data::new(AppState {
@@ -43,6 +49,7 @@ async fn main() -> std::io::Result<()> {
                     .route("/show", web::get().to(show_order)),
             )
     })
+    .workers(1)
     .bind("127.0.0.1:8080")?
     .run()
     .await
