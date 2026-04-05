@@ -1,4 +1,4 @@
-use actix_web::{App, HttpResponse, HttpServer, Responder, web};
+use actix_web::{App, HttpResponse, HttpServer, Responder, web, guard};
 
 // web::scope给路由分组、加统一前缀
 // 下面三个handler的url分别是：
@@ -14,6 +14,10 @@ use actix_web::{App, HttpResponse, HttpServer, Responder, web};
 // An HttpServer constructs an application instance for each thread.
 // 之前的代码，AppState会被创建多次，创建次数 = 工作线程数量。
 // 为了确保AppState对象只会被创建一次，将state对象提到HttpServer的闭包外面创建。
+
+// guard is a simple function that accepts a request object reference and returns true or false.
+// guard用于条件匹配路由，满足规则才会进入对应路由
+// Host实现了Guard trait，下面加了Host guard限制，只有通过localhost才能请求资源，如果换成127.0.0.1会返回404
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
     let app_state_1 = web::Data::new(AppState {
@@ -27,6 +31,7 @@ async fn main() -> std::io::Result<()> {
         App::new()
             .service(
                 web::scope("/user")
+                    .guard(guard::Host("localhost"))
                     .app_data(app_state_1.clone())
                     .route("/add", web::get().to(add_user))
                     .route("/delete", web::get().to(delete_user))
