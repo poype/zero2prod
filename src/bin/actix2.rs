@@ -9,24 +9,32 @@ use actix_web::{App, HttpResponse, HttpServer, Responder, web};
 
 // 可以为不同的scope分别提供专属的data，不同的scope可以有不同的data
 // 下面定义了两个scope，每个scope有不同的AppState。同一个scope下的handler共享同一个AppState对象
+
+// HttpServer accepts an application factory rather than an application instance.
+// An HttpServer constructs an application instance for each thread.
+// 之前的代码，AppState会被创建多次，创建次数 = 工作线程数量。
+// 为了确保AppState对象只会被创建一次，将state对象提到HttpServer的闭包外面创建。
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
-    HttpServer::new(|| {
+    let app_state_1 = web::Data::new(AppState {
+        app_name: String::from("TEST_ONE"),
+    });
+    let app_state_2 = web::Data::new(AppState {
+        app_name: String::from("TEST_TWO"),
+    });
+
+    HttpServer::new(move || {
         App::new()
             .service(
                 web::scope("/user")
-                    .app_data(web::Data::new(AppState {
-                        app_name: String::from("TEST_ONE"),
-                    }))
+                    .app_data(app_state_1.clone())
                     .route("/add", web::get().to(add_user))
                     .route("/delete", web::get().to(delete_user))
                     .route("/show", web::get().to(show_user)),
             )
             .service(
                 web::scope("/order")
-                    .app_data(web::Data::new(AppState {
-                        app_name: String::from("TEST_TWO"),
-                    }))
+                    .app_data(app_state_2.clone())
                     .route("/show", web::get().to(show_order)),
             )
     })
